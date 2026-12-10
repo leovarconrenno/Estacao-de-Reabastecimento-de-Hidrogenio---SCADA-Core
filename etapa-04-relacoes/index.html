@@ -572,6 +572,81 @@
     }
     .dimmed { opacity: 0.22 !important; }
 
+    /* PRÉ-VISUALIZAÇÃO DA ARESTA (modo Conectar Aresta) */
+    #preview-layer { pointer-events: none; }
+    .edge-preview-path {
+      fill: none;
+      stroke: #10b981;
+      stroke-width: 2.4;
+      stroke-dasharray: 7 5;
+      stroke-linecap: round;
+      opacity: 0.9;
+      animation: edge-preview-dash 0.6s linear infinite;
+    }
+    .edge-preview-path.snapped {
+      stroke: #00d4ff;
+      stroke-dasharray: none;
+      filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.6));
+      animation: none;
+    }
+    .edge-preview-label {
+      fill: #10b981;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-anchor: middle;
+    }
+    .edge-preview-label.snapped { fill: #00d4ff; }
+    @keyframes edge-preview-dash {
+      to { stroke-dashoffset: -12; }
+    }
+
+    /* TOASTS (avisos não bloqueantes) */
+    .toast-stack {
+      position: fixed;
+      top: 70px;
+      right: 16px;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: min(360px, calc(100vw - 32px));
+    }
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      background: rgba(11, 19, 37, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.78rem;
+      color: var(--text-main);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      animation: toast-in 0.18s ease-out;
+      cursor: pointer;
+    }
+    .toast.leaving { animation: toast-out 0.18s ease-in forwards; }
+    .toast-icon { flex-shrink: 0; font-size: 0.9rem; line-height: 1.2; }
+    .toast-msg { line-height: 1.4; }
+    .toast.success { border-left-color: var(--accent-green); }
+    .toast.warn { border-left-color: var(--accent-amber); }
+    .toast.error { border-left-color: var(--accent-red); }
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateX(16px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes toast-out {
+      to { opacity: 0; transform: translateX(16px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .toast, .toast.leaving, .edge-preview-path { animation: none; }
+    }
+
     /* CLASSIFICATION & PROPERTIES (RIGHT SIDEBAR) */
     .order-grid {
       display: grid;
@@ -1099,6 +1174,7 @@
           <g id="edges-layer"></g>
           <g id="ghost-layer"></g>
           <g id="nodes-layer"></g>
+          <g id="preview-layer"></g>
         </g>
       </svg>
 
@@ -1231,6 +1307,9 @@
   </main>
 
   <!-- RETRO MINI-GAME MODAL -->
+  <!-- AVISOS (TOASTS) -->
+  <div class="toast-stack" id="toast-stack" role="status" aria-live="polite"></div>
+
   <div class="retro-modal" id="retro-game-modal" role="dialog" aria-modal="true" aria-label="H2-SCADA Quest Mini-Jogo Retro">
     <div class="retro-shell">
       <div class="retro-header">
@@ -1443,6 +1522,38 @@
       const edgeToSelect = document.getElementById('edge-to');
       const statsCounts = document.getElementById('stats-counts');
       const hintBox = document.getElementById('canvas-hint-text');
+      const previewLayer = document.getElementById('preview-layer');
+      const toastStack = document.getElementById('toast-stack');
+
+      // TOASTS: avisos curtos que não travam a página (substituem o alert)
+      const TOAST_ICONS = { info: 'ℹ️', success: '✅', warn: '⚠️', error: '⛔' };
+      const TOAST_LIMIT = 4;
+
+      function showToast(message, type = 'info', duration = 2600) {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `
+          <span class="toast-icon">${TOAST_ICONS[type] || TOAST_ICONS.info}</span>
+          <span class="toast-msg">${escapeHtml(message)}</span>
+        `;
+        toastStack.appendChild(toast);
+
+        // Evita acumular avisos demais na tela
+        while (toastStack.children.length > TOAST_LIMIT) {
+          toastStack.firstElementChild.remove();
+        }
+
+        let closed = false;
+        const close = () => {
+          if (closed) return;
+          closed = true;
+          toast.classList.add('leaving');
+          setTimeout(() => toast.remove(), 200);
+        };
+        toast.addEventListener('click', close);
+        setTimeout(close, duration);
+        return toast;
+      }
 
       // LOAD / SAVE
       function saveState() {
@@ -1490,7 +1601,7 @@
         const cleanId = id.trim().toUpperCase();
         if (!cleanId) return false;
         if (state.nodes.some(n => n.id === cleanId)) {
-          alert(`Já existe um vértice com a Tag "${cleanId}".`);
+          showToast(`Já existe um vértice com a Tag "${cleanId}".`, 'error');
           return false;
         }
         let cx = x, cy = y;
@@ -1518,6 +1629,7 @@
         state.selected = { type: 'node', id: cleanId };
         saveState();
         renderAll();
+        showToast(`Vértice ${cleanId} criado.`, 'success');
         return true;
       }
 
@@ -1542,22 +1654,32 @@
           added = true;
         }
         if (!added) {
-          alert(`A aresta (${from} → ${to}) já existe na relação.`);
+          showToast(`A aresta (${from} → ${to}) já existe na relação.`, 'warn');
           return false;
         }
         state.selected = { type: 'edge', from, to };
         saveState();
         renderAll();
+        showToast(from === to ? `Auto-laço (${from}, ${from}) criado.` : `Aresta (${from} → ${to}) criada.`, 'success');
         return true;
       }
 
       function removeNode(id) {
+        const removedEdges = state.edges.filter(e => e.from === id || e.to === id).length;
         state.nodes = state.nodes.filter(n => n.id !== id);
         state.edges = state.edges.filter(e => e.from !== id && e.to !== id);
         if (state.selected?.type === 'node' && state.selected.id === id) state.selected = null;
         if (state.edgeSource === id) state.edgeSource = null;
+        if (state.hovered?.type === 'node' && state.hovered.id === id) state.hovered = null;
         saveState();
         renderAll();
+        renderEdgePreview();
+        showToast(
+          removedEdges
+            ? `Vértice ${id} excluído junto com ${removedEdges} aresta(s).`
+            : `Vértice ${id} excluído.`,
+          'info'
+        );
       }
 
       function removeEdge(from, to) {
@@ -1565,8 +1687,12 @@
         if (state.selected?.type === 'edge' && state.selected.from === from && state.selected.to === to) {
           state.selected = null;
         }
+        if (state.hovered?.type === 'edge' && state.hovered.from === from && state.hovered.to === to) {
+          state.hovered = null;
+        }
         saveState();
         renderAll();
+        showToast(`Aresta (${from} → ${to}) excluída.`, 'info');
       }
 
       function toggleEdge(from, to) {
@@ -2132,6 +2258,11 @@
       function setMode(mode) {
         state.mode = mode;
         state.edgeSource = null;
+        if (mode !== 'select') {
+          state.selected = null;
+          renderInspector();
+        }
+        clearEdgePreview();
         document.querySelectorAll('.mode-btn[data-mode]').forEach(b => {
           b.classList.remove('active', 'active-danger');
           if (b.dataset.mode === mode) {
@@ -2148,6 +2279,95 @@
         };
         hintBox.innerHTML = hints[mode];
         renderGraph();
+      }
+
+      // PRÉ-VISUALIZAÇÃO DA ARESTA (aresta-fantasma seguindo o mouse)
+      let previewPointer = null; // posição do mouse em coordenadas do mundo
+      let previewSnapId = null;  // vértice sob o mouse durante a conexão
+      const PREVIEW_NODE_R = 29;
+
+      function clearEdgePreview() {
+        previewPointer = null;
+        previewSnapId = null;
+        previewLayer.innerHTML = '';
+      }
+
+      function renderEdgePreview() {
+        previewLayer.innerHTML = '';
+        if (state.mode !== 'add-edge' || !state.edgeSource || !previewPointer) return;
+        const src = state.nodes.find(n => n.id === state.edgeSource);
+        if (!src) return;
+
+        // Se o mouse está sobre um vértice, a ponta "gruda" nele
+        const hoveredId = previewSnapId || (state.hovered?.type === 'node' ? state.hovered.id : null);
+        const target = hoveredId ? state.nodes.find(n => n.id === hoveredId) : null;
+        const R = PREVIEW_NODE_R;
+        let d;
+        let labelX, labelY, labelText;
+
+        if (target && target.id === src.id) {
+          // Auto-laço
+          d = `M ${src.x - 14} ${src.y - R + 3} C ${src.x - 38} ${src.y - 82}, ${src.x + 38} ${src.y - 82}, ${src.x + 14} ${src.y - R + 3}`;
+          labelX = src.x;
+          labelY = src.y - 86;
+          labelText = `(${src.id}, ${src.id})`;
+        } else {
+          const endX = target ? target.x : previewPointer.x;
+          const endY = target ? target.y : previewPointer.y;
+          const dx = endX - src.x;
+          const dy = endY - src.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < R + 2) return; // mouse ainda dentro da origem
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const sx = src.x + ux * R;
+          const sy = src.y + uy * R;
+          const ex = target ? endX - ux * (R + 3) : endX;
+          const ey = target ? endY - uy * (R + 3) : endY;
+          d = `M ${sx} ${sy} L ${ex} ${ey}`;
+          labelX = (sx + ex) / 2;
+          labelY = (sy + ey) / 2 - 10;
+          labelText = target ? `(${src.id}, ${target.id})` : `${src.id} → ?`;
+        }
+
+        const snapped = !!target;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('class', `edge-preview-path${snapped ? ' snapped' : ''}`);
+        path.setAttribute('marker-end', `url(#${snapped ? 'arrow-active' : 'arrow-default'})`);
+        previewLayer.appendChild(path);
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', labelX);
+        label.setAttribute('y', labelY);
+        label.setAttribute('class', `edge-preview-label${snapped ? ' snapped' : ''}`);
+        label.textContent = labelText;
+        previewLayer.appendChild(label);
+      }
+
+      svg.addEventListener('pointermove', (e) => {
+        if (state.mode !== 'add-edge' || !state.edgeSource) return;
+        previewPointer = screenToWorld(e.clientX, e.clientY);
+        const overNode = e.target.closest && e.target.closest('.node-group');
+        previewSnapId = overNode ? overNode.dataset.id : null;
+        renderEdgePreview();
+      });
+
+      svg.addEventListener('pointerleave', () => {
+        if (state.mode === 'add-edge' && state.edgeSource) {
+          previewPointer = null;
+          renderEdgePreview();
+        }
+      });
+
+      function cancelEdgeSource(showMessage = true) {
+        if (!state.edgeSource) return false;
+        const id = state.edgeSource;
+        state.edgeSource = null;
+        clearEdgePreview();
+        setMode('add-edge');
+        if (showMessage) showToast(`Conexão a partir de ${id} cancelada.`, 'info', 1800);
+        return true;
       }
 
       // POINTER EVENTS ON SVG
@@ -2177,11 +2397,14 @@
           if (state.mode === 'add-edge') {
             if (!state.edgeSource) {
               state.edgeSource = id;
-              hintBox.innerHTML = `<strong>Origem: ${escapeHtml(id)}</strong> — Agora clique no vértice de destino (ou clique novamente em ${escapeHtml(id)} para auto-laço).`;
+              hintBox.innerHTML = `<strong>Origem: ${escapeHtml(id)}</strong> — Agora clique no vértice de destino (ou clique novamente em ${escapeHtml(id)} para auto-laço). Tecla Esc cancela.`;
               renderGraph();
+              previewPointer = screenToWorld(e.clientX, e.clientY);
+              renderEdgePreview();
             } else {
               const from = state.edgeSource;
               state.edgeSource = null;
+              clearEdgePreview();
               addEdge(from, id, from === id ? 'Auto-laço' : 'Fluxo H₂');
               setMode('add-edge');
             }
@@ -2212,8 +2435,14 @@
           return;
         }
 
+        // Clique no fundo vazio durante uma conexão cancela a origem
+        if (state.mode === 'add-edge' && state.edgeSource) {
+          cancelEdgeSource();
+          return;
+        }
+
         // Pan background
-        dragState = { type: 'pan', startX: e.clientX, startY: e.clientY, origPanX: state.panX, origPanY: state.panY };
+        dragState = { type: 'pan', startX: e.clientX, startY: e.clientY, origPanX: state.panX, origPanY: state.panY, moved: false };
       });
 
       window.addEventListener('pointermove', (e) => {
@@ -2230,6 +2459,9 @@
         } else if (dragState.type === 'pan') {
           state.panX = dragState.origPanX + (e.clientX - dragState.startX);
           state.panY = dragState.origPanY + (e.clientY - dragState.startY);
+          if (Math.abs(e.clientX - dragState.startX) + Math.abs(e.clientY - dragState.startY) > 3) {
+            dragState.moved = true;
+          }
           viewport.setAttribute('transform', `translate(${state.panX}, ${state.panY}) scale(${state.zoom})`);
         }
       });
@@ -2238,45 +2470,73 @@
         if (dragState?.type === 'node' && dragState.moved) {
           saveState();
         }
+        // Clique simples no fundo (sem arrastar) desmarca a seleção
+        if (dragState?.type === 'pan' && !dragState.moved && state.selected) {
+          state.selected = null;
+          renderInspector();
+          renderGraph();
+        }
         dragState = null;
       });
 
       // HOVER HIGHLIGHTING
+      // CORREÇÃO: antes, todo pointerover chamava renderGraph(), que recria os
+      // elementos do SVG. O elemento novo sob o mouse disparava outro pointerover,
+      // gerando um laço infinito de re-renderização que impedia o navegador de
+      // processar os cliques (por isso Conectar, Excluir e Selecionar não
+      // funcionavam). Agora só re-renderizamos quando o item sob o mouse muda.
+      function hoverKey(h) {
+        if (!h) return '';
+        return h.type === 'node' ? `n:${h.id}` : `e:${h.from}|${h.to}`;
+      }
+
+      function setHovered(next) {
+        if (hoverKey(next) === hoverKey(state.hovered)) return false;
+        state.hovered = next;
+        renderGraph();
+        return true;
+      }
+
       svg.addEventListener('pointerover', (e) => {
         if (dragState) return;
         const nodeEl = e.target.closest('.node-group');
         const edgeEl = e.target.closest('.edge-group');
         if (nodeEl) {
-          state.hovered = { type: 'node', id: nodeEl.dataset.id };
-          renderGraph();
+          setHovered({ type: 'node', id: nodeEl.dataset.id });
         } else if (edgeEl) {
-          state.hovered = { type: 'edge', from: edgeEl.dataset.from, to: edgeEl.dataset.to };
-          renderGraph();
+          setHovered({ type: 'edge', from: edgeEl.dataset.from, to: edgeEl.dataset.to });
         }
       });
 
       svg.addEventListener('pointerout', (e) => {
         const related = e.relatedTarget;
-        if (!related || (!related.closest('.node-group') && !related.closest('.edge-group'))) {
-          if (state.hovered) {
-            state.hovered = null;
-            renderGraph();
-          }
+        // Elementos recriados pelo renderGraph não contam como "saída" do item
+        if (related && !related.isConnected) return;
+        if (!related || !related.closest || (!related.closest('.node-group') && !related.closest('.edge-group'))) {
+          setHovered(null);
         }
       });
 
       // WHEEL ZOOM
-      svg.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.1 : 0.9;
-        const nextZoom = Math.min(2.4, Math.max(0.35, state.zoom * factor));
+      // Zoom mantendo fixo o ponto (mx, my) da tela; sem ponto, usa o centro
+      function zoomAt(factor, mx, my) {
         const rect = svg.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
+        if (mx === undefined || my === undefined) {
+          mx = rect.width / 2;
+          my = rect.height / 2;
+        }
+        const nextZoom = Math.min(2.4, Math.max(0.35, state.zoom * factor));
+        if (nextZoom === state.zoom) return;
         state.panX = mx - (mx - state.panX) * (nextZoom / state.zoom);
         state.panY = my - (my - state.panY) * (nextZoom / state.zoom);
         state.zoom = nextZoom;
         viewport.setAttribute('transform', `translate(${state.panX}, ${state.panY}) scale(${state.zoom})`);
+      }
+
+      svg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = svg.getBoundingClientRect();
+        zoomAt(e.deltaY < 0 ? 1.1 : 0.9, e.clientX - rect.left, e.clientY - rect.top);
       }, { passive: false });
 
       // UI LISTENERS
@@ -2327,25 +2587,22 @@
         btn.addEventListener('click', () => setMode(btn.dataset.mode));
       });
 
-      document.getElementById('btn-zoom-in').addEventListener('click', () => {
-        state.zoom = Math.min(2.4, state.zoom * 1.15);
-        viewport.setAttribute('transform', `translate(${state.panX}, ${state.panY}) scale(${state.zoom})`);
-      });
-      document.getElementById('btn-zoom-out').addEventListener('click', () => {
-        state.zoom = Math.max(0.35, state.zoom * 0.85);
-        viewport.setAttribute('transform', `translate(${state.panX}, ${state.panY}) scale(${state.zoom})`);
-      });
+      document.getElementById('btn-zoom-in').addEventListener('click', () => zoomAt(1.15));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => zoomAt(0.85));
       document.getElementById('btn-fit').addEventListener('click', fitToView);
 
       // ONE-CLICK CLOSURE HELPERS
       document.getElementById('btn-fix-reflexive').addEventListener('click', () => {
+        let added = 0;
         for (const n of state.nodes) {
           if (!state.edges.some(e => e.from === n.id && e.to === n.id)) {
             state.edges.push({ from: n.id, to: n.id, label: 'Auto-laço' });
+            added++;
           }
         }
         saveState();
         renderAll();
+        showToast(added ? `${added} auto-laço(s) adicionado(s). A relação agora é reflexiva.` : 'A relação já é reflexiva.', added ? 'success' : 'info');
       });
 
       document.getElementById('btn-fix-symmetric').addEventListener('click', () => {
@@ -2358,6 +2615,7 @@
         state.edges.push(...toAdd);
         saveState();
         renderAll();
+        showToast(toAdd.length ? `${toAdd.length} aresta(s) reversa(s) adicionada(s) (fecho simétrico).` : 'A relação já é simétrica.', toAdd.length ? 'success' : 'info');
       });
 
       document.getElementById('btn-fix-transitive').addEventListener('click', () => {
@@ -2365,13 +2623,16 @@
         if (res.empty) return;
         const base = state.edges.map(e => [e.from, e.to]);
         const closed = computeClosureEdges(state.nodes, base, false, true);
+        let added = 0;
         for (const c of closed) {
           if (!state.edges.some(e => e.from === c.from && e.to === c.to)) {
             state.edges.push({ from: c.from, to: c.to, label: 'Transitivo' });
+            added++;
           }
         }
         saveState();
         renderAll();
+        showToast(added ? `${added} aresta(s) adicionada(s) (fecho transitivo).` : 'A relação já é transitiva.', added ? 'success' : 'info');
       });
 
       // COUNTEREXAMPLE HOVER HIGHLIGHT
@@ -2428,11 +2689,21 @@
         a.download = 'grafo_relacoes_estacao_h2.json';
         a.click();
         URL.revokeObjectURL(url);
+        showToast('Grafo exportado como grafo_relacoes_estacao_h2.json.', 'success');
       });
 
       // DELETE KEY
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Delete' && state.selected && !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) {
+        if (e.key === 'Escape' && !document.getElementById('retro-game-modal').classList.contains('open')) {
+          if (cancelEdgeSource()) return;
+          if (state.selected) {
+            state.selected = null;
+            renderInspector();
+            renderGraph();
+          }
+          return;
+        }
+        if (e.key === 'Delete' && state.selected && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
           if (state.selected.type === 'node') removeNode(state.selected.id);
           else removeEdge(state.selected.from, state.selected.to);
         }
