@@ -42,6 +42,7 @@
         <li><a href="#diagrama" class="nav-link">📐 Diagrama</a></li>
         <li><a href="#grafos" class="nav-link">📊 Grafos</a></li>
         <li><a href="#arvores" class="nav-link">🌳 Árvores</a></li>
+        <li><a href="#relacoes" class="nav-link">🔗 Relações</a></li>
         <li><a href="#equipe" class="nav-link">👥 Equipe</a></li>
       </ul>
 
@@ -64,6 +65,7 @@
       <a href="#diagrama" class="nav-link">📐 Diagrama</a>
       <a href="#grafos" class="nav-link">📊 Grafos — Etapa 02</a>
       <a href="#arvores" class="nav-link">🌳 Árvores — Etapa 03</a>
+      <a href="#relacoes" class="nav-link">🔗 Relações — Etapa 04</a>
       <a href="#equipe" class="nav-link">👥 Equipe</a>
       <a href="https://github.com/Automatica-Reabastecimento-H2-SCADA/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core" target="_blank" rel="noopener noreferrer" class="nav-link" style="color: var(--primary-light);">
         🐙 Repositório GitHub &rarr;
@@ -669,6 +671,49 @@
             </p>
             <a href="https://github.com/leovarconrenno/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/blob/main/etapa-03-arvores/Aula%2028%20-%20Apresenta%C3%A7%C3%A3o%20e%20Simula%C3%A7%C3%A3o%20do%20M%C3%B3dulo%203%20-%20code.ipynb"
                class="btn btn-outline" target="_blank" rel="noopener noreferrer" style="margin-top:auto;">📓 Notebook</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ETAPA 04 — RELAÇÕES BINÁRIAS NO SCADA -->
+    <section class="section" id="relacoes">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">🔗 Etapa 04 — Simulador Gráfico de Relações da Planta</h2>
+          <p class="section-subtitle">
+            Modelagem interativa de relações binárias <strong>R ⊆ V × V</strong> sobre a Estação de Reabastecimento de Hidrogênio,
+            conectando equipamentos e estados como vértices e tubulações/transições como arestas direcionadas com verificação matemática em tempo real.
+          </p>
+        </div>
+        <div style="text-align:center; margin-bottom: 2.5rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+          <a href="etapa-04-rela%C3%A7%C3%B5es/index.html"
+             class="btn btn-primary" target="_blank" rel="noopener noreferrer" style="background: linear-gradient(135deg, #0284c7, #2dd4bf); border-color: #2dd4bf; color: #070d18; font-weight: 700; box-shadow: 0 0 18px rgba(45, 212, 191, 0.35);">
+            🔗 Abrir Simulador Gráfico de Relações (Módulo 4)
+          </a>
+        </div>
+        <div class="components-grid">
+          <div class="component-card">
+            <div class="component-icon">🏭</div>
+            <h3 class="component-name">Topologia P&amp;ID &amp; Cenários da HRS</h3>
+            <p class="component-desc">
+              5 cenários prontos (Topologia Real, Ordem Parcial, Ordem Total SAE J2601, Rede Simétrica e Planta Limpa) com atalhos para tags reais como XV-101, HEX-201 e ESD-01.
+            </p>
+          </div>
+          <div class="component-card">
+            <div class="component-icon">➕</div>
+            <h3 class="component-name">Inclusão Dinâmica de Vértices e Arestas</h3>
+            <p class="component-desc">
+              Crie novos vértices por formulário ou clique no canvas, adicione conexões direcionadas, auto-laços (u → u) e pares bidirecionais (u ↔ v) sem perda de estado.
+            </p>
+          </div>
+          <div class="component-card">
+            <div class="component-icon">📐</div>
+            <h3 class="component-name">Propriedades &amp; Classificação em Tempo Real</h3>
+            <p class="component-desc">
+              Verifica automaticamente Reflexiva, Simétrica, Antissimétrica e Transitiva (com diagnóstico de pares faltantes), classificando Ordem Parcial, Ordem Total e Equivalência.
+            </p>
           </div>
         </div>
       </div>

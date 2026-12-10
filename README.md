@@ -8,7 +8,8 @@
 [SITE](https://leovarconrenno.github.io/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/) &bull;
 [SLIDE I](assets/slide/Estacao_H2_SCADA_Core.pdf) &bull;
 [SLIDE II](assets/slide/Etapa02_Grafos_SCADA_H2.pdf) &bull;
-[SLIDE III](assets/slide/Etapa03_Arvores_SCADA_H2.pdf)
+[SLIDE III](assets/slide/Etapa03_Arvores_SCADA_H2.pdf) &bull;
+[SIMULADOR RELAÇÕES (ETAPA 04)](https://leovarconrenno.github.io/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/etapa-04-rela%C3%A7%C3%B5es/)
 
 ## INTRODUÇÂO
 
@@ -29,5 +30,14 @@ O **SCADA** será desenvolvido para simular e supervisionar o ciclo operacional 
 2. **Compressão, Segurança e Historiadores:** Telemetria *lossless* com **Árvore de Huffman (-76,3% de banda)**, intertravamento SIS **BDT O(1)**, indexação temporal **AVL O(log N)** e detecção de anomalias 4D por **KD-Tree**.
 3. **Verificação Formal e Controle Reativo:** Prova formal com **Redes de Petri / Karp-Miller ($\omega$)**, planejamento seguro SAE J2601 via **Kinodynamic RRT** e orquestração por **Behavior Trees**.
 4. **Diagnóstico Automático e Integração:** Classificação auditável (**ID3, C4.5 e CART**) e simulador integrado **`SCADACoreModulo3`**.
+
+## ETAPA 04 — SIMULADOR GRÁFICO DE RELAÇÕES DA PLANTA (MÓDULO 4)
+
+* 🔗 **Simulador Interativo (GitHub Pages):** [etapa-04-relações/index.html](https://leovarconrenno.github.io/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/etapa-04-rela%C3%A7%C3%B5es/)
+
+### Funcionalidades do Simulador
+1. **Aderência à Estação de H₂:** 5 cenários pré-configurados (`Topologia P&ID Real`, `Ordem Parcial`, `Ordem Total SAE J2601`, `Relação Simétrica` e `Planta Limpa`) e atalhos para tags reais (`SUP-100`, `TK-101..103`, `XV-104`, `HEX-201`, `DISP-300`, `ESD-01`).
+2. **Inclusão Dinâmica de Vértices e Arestas:** Inserção por formulário ou clique direto no grafo, suporte a auto-laços (`u → u`), pares bidirecionais (`u ↔ v`), exclusão, matriz de adjacência e inspetor visual.
+3. **Verificação em Tempo Real:** Análise instantânea das propriedades **Reflexiva**, **Simétrica**, **Antissimétrica** e **Transitiva** (com diagnóstico e fecho automático) e classificação entre **Ordem Parcial**, **Ordem Total** e **Relação de Equivalência**.
 
 <sub>Last updated by Github Actions on 01 Sep, 2026.</sub>
