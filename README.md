@@ -9,7 +9,7 @@
 [SLIDE I](assets/slide/Estacao_H2_SCADA_Core.pdf) &bull;
 [SLIDE II](assets/slide/Etapa02_Grafos_SCADA_H2.pdf) &bull;
 [SLIDE III](assets/slide/Etapa03_Arvores_SCADA_H2.pdf) &bull;
-[SIMULADOR RELAÇÕES (ETAPA 04)](https://leovarconrenno.github.io/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/etapa-04-rela%C3%A7%C3%B5es/)
+[SIMULADOR RELAÇÕES (ETAPA 04)](https://leovarconrenno.github.io/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/etapa-04-relacoes/)
 
 ## INTRODUÇÂO
 
@@ -33,7 +33,7 @@ O **SCADA** será desenvolvido para simular e supervisionar o ciclo operacional 
 
 ## ETAPA 04 — SIMULADOR GRÁFICO DE RELAÇÕES DA PLANTA (MÓDULO 4)
 
-* 🔗 **Simulador Interativo (GitHub Pages):** [etapa-04-relações/index.html](https://leovarconrenno.github.io/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/etapa-04-rela%C3%A7%C3%B5es/)
+* 🔗 **Simulador Interativo (GitHub Pages):** [etapa-04-relacoes/index.html](https://leovarconrenno.github.io/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/etapa-04-relacoes/)
 
 ### Funcionalidades do Simulador
 1. **Aderência à Estação de H₂:** 5 cenários pré-configurados (`Topologia P&ID Real`, `Ordem Parcial`, `Ordem Total SAE J2601`, `Relação Simétrica` e `Planta Limpa`) e atalhos para tags reais (`SUP-100`, `TK-101..103`, `XV-104`, `HEX-201`, `DISP-300`, `ESD-01`).
