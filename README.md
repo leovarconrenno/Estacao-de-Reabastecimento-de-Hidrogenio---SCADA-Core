@@ -35,9 +35,36 @@ O **SCADA** será desenvolvido para simular e supervisionar o ciclo operacional 
 
 * 🔗 **Simulador Interativo (GitHub Pages):** [etapa-04-relacoes/index.html](https://leovarconrenno.github.io/Estacao-de-Reabastecimento-de-Hidrogenio---SCADA-Core/etapa-04-relacoes/)
 
-### Funcionalidades do Simulador
-1. **Aderência à Estação de H₂:** 5 cenários pré-configurados (`Topologia P&ID Real`, `Ordem Parcial`, `Ordem Total SAE J2601`, `Relação Simétrica` e `Planta Limpa`) e atalhos para tags reais (`SUP-100`, `TK-101..103`, `XV-104`, `HEX-201`, `DISP-300`, `ESD-01`).
-2. **Inclusão Dinâmica de Vértices e Arestas:** Inserção por formulário ou clique direto no grafo, suporte a auto-laços (`u → u`), pares bidirecionais (`u ↔ v`), exclusão, matriz de adjacência e inspetor visual.
-3. **Verificação em Tempo Real:** Análise instantânea das propriedades **Reflexiva**, **Simétrica**, **Antissimétrica** e **Transitiva** (com diagnóstico e fecho automático) e classificação entre **Ordem Parcial**, **Ordem Total** e **Relação de Equivalência**.
+### Como o Simulador Funciona
+
+O simulador modela a **Estação de Reabastecimento de Hidrogênio (SCADA Core)** como uma relação binária $R \subseteq V \times V$ sobre um dígrafo interativo:
+* **Vértices ($V$):** representam máquinas, tanques, válvulas, sensores e estados da planta (ex.: `SUP-100`, `TK-101/102/103`, `XV-104`, `HEX-201`, `DISP-300`, `VEIC-300`).
+* **Arestas direcionadas ($R$):** representam tubulações de hidrogênio, fluxos de processo, intertravamentos ou precedências operacionais entre dois elementos $(u, v)$.
+
+#### 1. Modos de Operação e Edição Dinâmica
+* **5 Cenários Prontos (Menu Superior):** permite alternar entre *1. Topologia P&ID Real (Tubulações H₂)*, *2. Ordem Parcial (Precedência & Intertravamento)*, *3. Ordem Total (Sequência SAE J2601)*, *4. Relação Simétrica (Equalização Bidirecional)* e *5. Planta Limpa (Construir do Zero)*.
+* **Barra de Ferramentas do Grafo:**
+  * **Selecionar / Mover:** arraste qualquer vértice livremente e clique em nós ou arestas para abrir seus detalhes no **Inspetor**.
+  * **Inserir Vértice no Clique:** clique diretamente na área do grafo para criar um novo equipamento/estado naquela posição.
+  * **Conectar Aresta:** clique no vértice de origem $u$ e depois no destino $v$ para criar a ligação $u \rightarrow v$.
+  * **Excluir:** remove qualquer vértice ou aresta clicada (também via tecla `Delete`).
+* **Painel Esquerdo (Formulários e Atalhos):**
+  * **Novo Vértice:** cadastro por Tag/ID, Setor/Tipo e Descrição, além de botões de atalho com tags reais da HRS (`+XV-101`, `+XV-201`, `+M-201`, `+XV-301`, `+BV-301`, `+COM-301`, `+PSV-101`, `+ESD-01`).
+  * **Nova Aresta:** seleção de origem e destino, rótulo da tubulação/transição, opção **Criar par bidirecional ($u \rightarrow v$ e $v \rightarrow u$)** e botão **`↻ Auto-laço (u→u)`**.
+* **Persistência e Extras:** o estado é salvo automaticamente no navegador (`localStorage`), com opções de **Ajustar Zoom**, exportar em **JSON**, **Resetar** o cenário e abrir o **🎮 Mini-Jogo Retro** da planta.
+
+#### 2. Verificação Matemática e Classificação em Tempo Real (Painel Direito)
+A cada vértice ou aresta adicionada/removida, o motor de análise recalcula instantaneamente:
+1. **Reflexiva** — verifica se todo vértice possui auto-laço $(x, x) \in R$.
+2. **Simétrica** — verifica se toda ligação $(x, y) \in R$ possui o retorno $(y, x) \in R$.
+3. **Antissimétrica** — verifica se, para $x \neq y$, nunca existem $(x, y)$ e $(y, x)$ ao mesmo tempo.
+4. **Transitiva** — verifica se $(x, y) \in R$ e $(y, z) \in R$ implicam $(x, z) \in R$.
+
+Quando uma propriedade falha, o simulador lista exatamente **quais pares faltam ou violam** a regra e oferece botões de **fecho automático** (*Completar* reflexividade e *Fecho* simétrico/transitivo). Com base nessas 4 propriedades, classifica automaticamente:
+* **Ordem Parcial:** quando a relação é **Reflexiva + Antissimétrica + Transitiva**.
+* **Ordem Total:** quando é **Ordem Parcial** e todos os pares distintos $(u, v)$ são comparáveis ($(u, v) \in R$ ou $(v, u) \in R$).
+* **Relação de Equivalência (Bônus):** quando é **Reflexiva + Simétrica + Transitiva**.
+
+Além disso, a aba **Matriz / Pares** exibe a matriz de adjacência interativa (onde cada célula alterna $(u, v)$ com um clique) e o conjunto explícito de pares ordenados de $R$.
 
 <sub>Last updated by Github Actions on 01 Sep, 2026.</sub>
